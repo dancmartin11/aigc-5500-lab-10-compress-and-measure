@@ -116,3 +116,32 @@ Both hidden layers will be reduced from 1,024 units to 768, 512, or 256. At each
 The 768-unit model is expected to stay closest to the baseline accuracy. The 256-unit model is expected to have the largest accuracy drop because it removes the most units. Fine-tuning is expected to recover some of the accuracy lost after pruning.
 
 Serialized size is expected to decrease with each reduction in width because the smaller layers store fewer weights. CPU latency is also expected to decrease, with a clearer difference at batch size 32, where the forward pass performs more matrix work. At batch size 1, a small improvement may be harder to distinguish from the run-to-run variation observed in the baseline.
+
+### Structured Pruning
+
+Structured pruning reduced both hidden layers from 1,024 units to 768, 512, or 256 using incoming weight norms. Each pruned model was fine-tuned for 20 epochs. The full-width models received the same extra training as a control, and their test accuracies stayed at 98.61%, 98.33%, and 98.61% for seeds 0, 1, and 2. The pruning implementation is in [src/pruning.py](src/pruning.py).
+
+| Hidden width | Parameters | Seed 0 before → after | Seed 1 before → after | Seed 2 before → after |
+| ---: | ---: | ---: | ---: | ---: |
+| 768 | 648,202 | 98.33% → 98.61% | 98.05% → 98.61% | 98.61% → 98.61% |
+| 512 | 301,066 | 97.49% → 98.61% | 97.21% → 98.61% | 96.38% → 98.61% |
+| 256 | 85,002 | 90.81% → 98.61% | 95.26% → 98.33% | 84.40% → 98.61% |
+
+The 256-unit model had the largest accuracy loss immediately after pruning, as predicted. Fine-tuning brought it back to the full-width control accuracy for every seed, so the initial loss did not persist.
+
+| Hidden width | Disk size (KB) | Extra memory at batch 256 (MB) |
+| ---: | ---: | ---: |
+| 768 | 2,536.38 | 6.39 |
+| 512 | 1,180.38 | 4.88 |
+| 256 | 336.38 | 2.64 |
+
+| Hidden width | Batch size | Run 1 p50 (ms) | Run 1 p95 (ms) | Run 2 p50 (ms) | Run 2 p95 (ms) |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 768 | 1 | 0.0654 | 0.1850 | 0.0651 | 0.1860 |
+| 768 | 32 | 0.4127 | 0.8328 | 0.4801 | 1.4527 |
+| 512 | 1 | 0.0289 | 0.0759 | 0.0318 | 0.0449 |
+| 512 | 32 | 0.2010 | 0.2630 | 0.2232 | 0.3327 |
+| 256 | 1 | 0.0225 | 0.0560 | 0.0271 | 0.0296 |
+| 256 | 32 | 0.0714 | 0.1029 | 0.0856 | 0.1078 |
+
+Disk size and extra memory fell as the layers narrowed. All three widths recorded lower latency than the baseline at both batch sizes in both runs. The 256-unit model is selected for the combined INT8 experiment because it had the lowest measured costs and matched the full-width accuracy for all three seeds.

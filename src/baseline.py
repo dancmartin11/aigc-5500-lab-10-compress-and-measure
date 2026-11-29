@@ -22,6 +22,19 @@ def train_baseline(X, y, *, seed, epochs, learning_rate, batch_size):
     # Initialize the model, optimizer, and loss
     torch.manual_seed(seed)
     model = build_baseline()
+
+    return fit_model(
+        model,
+        X,
+        y,
+        seed = seed,
+        epochs = epochs,
+        learning_rate = learning_rate,
+        batch_size = batch_size
+        )
+
+# Fit a model starting from its current weights
+def fit_model(model, X, y, *, seed, epochs, learning_rate, batch_size):
     optimizer = torch.optim.Adam(model.parameters(), lr = learning_rate)
     criterion = nn.CrossEntropyLoss()
 
@@ -33,7 +46,7 @@ def train_baseline(X, y, *, seed, epochs, learning_rate, batch_size):
         generator = torch.Generator().manual_seed(seed)
         )
 
-    # Train on the fixed training split
+    # Update the model using the training split
     model.train()
     for _ in range(epochs):
         for X_batch, y_batch in loader:
