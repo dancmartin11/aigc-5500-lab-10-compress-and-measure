@@ -85,3 +85,26 @@ The seed 0 model occupied **4,404.38 KB** on disk and used **8.98 MB** of extra 
 | 2 | 32 | 2.4052 | 4.4715 |
 
 Batch 1 p95 showed the largest run-to-run difference, changing by **0.1897 ms** with the same model and settings. This provides a reference for interpreting latency differences in the compression experiments.
+
+### Dynamic INT8 Quantization
+
+Post-training dynamic quantization converted all three linear layers to INT8 using the `onednn` CPU backend. The implementation is in [src/quantization.py](src/quantization.py).
+
+| Training seed | FP32 test accuracy | INT8 test accuracy |
+| ---: | ---: | ---: |
+| 0 | 98.61% | 98.61% |
+| 1 | 98.33% | 98.33% |
+| 2 | 98.61% | 98.61% |
+
+Per-class accuracy also matched for all 30 digit and seed pairs.
+
+The seed 0 quantized model occupied **1,111.32 KB** on disk, about **75% less** than the FP32 baseline. Extra resident memory at batch size 256 increased from **8.98 MB** to **11.86 MB**.
+
+| Timing run | Batch size | INT8 p50 (ms) | INT8 p95 (ms) |
+| ---: | ---: | ---: | ---: |
+| 1 | 1 | 0.6220 | 1.4850 |
+| 1 | 32 | 1.5709 | 2.4963 |
+| 2 | 1 | 0.7823 | 1.5391 |
+| 2 | 32 | 1.2979 | 2.8751 |
+
+In both timing runs, INT8 increased p50 and p95 latency at batch size 1 and reduced both at batch size 32. The memory measurement covers model loading and inference together, so the source of the increase could not be isolated.
