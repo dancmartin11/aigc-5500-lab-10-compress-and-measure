@@ -108,3 +108,11 @@ The seed 0 quantized model occupied **1,111.32 KB** on disk, about **75% less** 
 | 2 | 32 | 1.2979 | 2.8751 |
 
 In both timing runs, INT8 increased p50 and p95 latency at batch size 1 and reduced both at batch size 32. The memory measurement covers model loading and inference together, so the source of the increase could not be isolated.
+
+## Structured Pruning Prediction
+
+Both hidden layers will be reduced from 1,024 units to 768, 512, or 256. At each width, the units with the largest incoming weight norms will be retained, and the resulting network will be fine-tuned.
+
+The 768-unit model is expected to stay closest to the baseline accuracy. The 256-unit model is expected to have the largest accuracy drop because it removes the most units. Fine-tuning is expected to recover some of the accuracy lost after pruning.
+
+Serialized size is expected to decrease with each reduction in width because the smaller layers store fewer weights. CPU latency is also expected to decrease, with a clearer difference at batch size 32, where the forward pass performs more matrix work. At batch size 1, a small improvement may be harder to distinguish from the run-to-run variation observed in the baseline.
