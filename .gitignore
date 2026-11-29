@@ -1,0 +1,11 @@
+.venv/
+.env
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Model checkpoints and benchmark artifacts
+*.pt
+*.pth
+*.ckpt
+*.onnx
