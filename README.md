@@ -9,7 +9,7 @@
 
 Lab 10 submission for **Advanced Deep Learning (AIGC-5500)** in the Artificial Intelligence with Machine Learning postgraduate program at Humber Polytechnic.
 
-This lab measures how model compression affects a classifier trained on the scikit-learn 8 × 8 digits dataset. The experiments compare a baseline, an 8-bit post-training quantized model, a model compressed through pruning or distillation, and a model that combines both methods. The comparison covers test accuracy, CPU inference latency, size on disk, and extra memory. A per-class evaluation checks whether the overall accuracy hides a drop for individual digits.
+This lab measures how model compression affects a classifier trained on the scikit-learn 8 × 8 digits dataset. The experiments compare test accuracy, CPU inference latency, size on disk, and extra memory across the uncompressed baseline and compressed models. A per-class evaluation will show whether changes in individual digit classes are visible in the overall accuracy.
 
 ## Setup
 
@@ -24,17 +24,31 @@ Select `.venv\Scripts\python.exe` as the kernel for the [lab notebook](daniel_al
 
 ## Run
 
-Run the unmodified [starter script](scripts/lab10_starter.py) from the repository root to verify the environment:
+Run the unmodified [starter script](scripts/lab10_starter.py) to verify the environment.
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\lab10_starter.py
 ```
 
-The [lab instructions](docs/AIGC5500_Lab10.pdf) define the five experiments and the measurement protocol.
+Open the notebook from the repository root and run Sections 1 through 2.2. Run the second latency cell at a different time with the same kernel open so it uses the same trained model, inputs, and settings.
+
+| Lab piece | Experiment | Status |
+| --- | --- | --- |
+| 1 | Train the baseline for three seeds and measure the seed 0 model's inference costs. | Complete |
+| 2 | Apply 8-bit post-training quantization and repeat the measurements. | Next |
+| 3 | Evaluate pruning or distillation. | Planned |
+| 4 | Combine the two compression methods and compare all configurations. | Planned |
+| 5 | Evaluate per-class accuracy and document the model in a model card. | Planned |
+
+The baseline architecture and training loop are in [src/baseline.py](src/baseline.py). The shared latency measurement function is in [src/evaluation.py](src/evaluation.py). The [lab instructions](docs/AIGC5500_Lab10.pdf) describe the full measurement protocol.
+
+## Hardware and Versions
+
+The starter and baseline ran on Windows with Python **3.14.6** and PyTorch **2.15.0+cpu**. Inference latency was measured on one CPU thread. Package versions are recorded in [requirements.txt](requirements.txt).
 
 ## Starter Check
 
-The starter ran on Windows with CPU PyTorch. It used one CPU thread, 30 warm-up passes, and 300 timed passes for each batch size. The output below is from the untrained network used to verify the setup.
+The untrained network verified that the dataset loader and measurement helpers ran successfully.
 
 ```text
 train (1438, 64) test (359, 64)
@@ -44,3 +58,30 @@ batch 32: median 3.166 ms, 95th percentile 4.315 ms
 size on disk 4404 KB
 extra memory with a batch of 256: 9.0 MB
 ```
+
+## Results
+
+### Baseline Training
+
+The baseline is a `64 → 1024 → 1024 → 10` MLP with ReLU activations after both hidden layers and **1,126,410 parameters**. I trained a fresh model for each seed for 60 epochs using Adam, a learning rate of `0.003`, and a batch size of `64`. All runs used the same split of 1,438 training images and 359 test images.
+
+| Training seed | Test accuracy |
+| ---: | ---: |
+| 0 | 98.61% |
+| 1 | 98.33% |
+| 2 | 98.61% |
+
+The accuracy spread was **0.28 percentage points**, equivalent to one image on the test set. All three models are retained for seed-by-seed accuracy comparisons. Seed 0 is used for the cost measurements.
+
+### Baseline Cost Measurements
+
+The seed 0 model occupied **4,404.38 KB** on disk and used **8.98 MB** of extra resident memory when loaded and evaluated at batch size 256. Each latency measurement used one CPU thread, 30 warm-up passes, and 300 timed forward passes.
+
+| Timing run | Batch size | p50 latency (ms) | p95 latency (ms) |
+| ---: | ---: | ---: | ---: |
+| 1 | 1 | 0.4056 | 0.9415 |
+| 1 | 32 | 2.3108 | 4.4164 |
+| 2 | 1 | 0.3763 | 0.7518 |
+| 2 | 32 | 2.4052 | 4.4715 |
+
+Batch 1 p95 showed the largest run-to-run difference, changing by **0.1897 ms** with the same model and settings. This provides a reference for interpreting latency differences in the compression experiments.
