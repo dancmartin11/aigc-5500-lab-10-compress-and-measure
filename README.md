@@ -145,3 +145,10 @@ The 256-unit model had the largest accuracy loss immediately after pruning, as p
 | 256 | 32 | 0.0714 | 0.1029 | 0.0856 | 0.1078 |
 
 Disk size and extra memory fell as the layers narrowed. All three widths recorded lower latency than the baseline at both batch sizes in both runs. The 256-unit model is selected for the combined INT8 experiment because it had the lowest measured costs and matched the full-width accuracy for all three seeds.
+
+## Decision Rule
+
+- **Accuracy.** A difference is considered clear only when the minimum-to-maximum test accuracy ranges across seeds 0, 1, and 2 do not overlap. Ranges that touch are treated as overlapping.
+- **Latency.** Compare p50 and p95 separately at each batch size. A model is considered faster only if it is faster in both timing runs and the smaller of the two gaps exceeds the larger of the two models' absolute run-to-run changes.
+- **Disk size and extra memory.** Report the measured disk sizes directly. Treat extra memory differences below 1 MB as measurement noise.
+
