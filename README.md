@@ -30,15 +30,15 @@ Run the unmodified [starter script](scripts/lab10_starter.py) to verify the envi
 .\.venv\Scripts\python.exe scripts\lab10_starter.py
 ```
 
-Open the notebook from the repository root and run Sections 1 through 5.4. For each configuration, run the second latency measurement at a different time with the same kernel open so it uses the same trained model, inputs, and settings.
+Open the notebook from the repository root and execute the code cells in order through Section 6.2. For each configuration, run the second latency measurement at a different time with the same kernel open so it uses the same trained model, inputs, and settings. Sections 5.4 and 6.2 generate the two figures in `figures/`.
 
-| Lab piece | Experiment | Status |
-| --- | --- | --- |
-| 1 | Train the baseline for three seeds and measure the seed 0 model's inference costs. | Complete |
-| 2 | Apply dynamic INT8 quantization and repeat the measurements. | Complete |
-| 3 | Prune both hidden layers to three widths, fine-tune the models, and measure their accuracy and inference costs. | Complete |
-| 4 | Quantize the fine-tuned 256-unit model and compare the four configurations. | Complete |
-| 5 | Compare per-class accuracy for the baseline and the most compressed model, then document the results in a model card. | Next |
+| Lab piece | Notebook sections | Experiment | Status |
+| --- | --- | --- | --- |
+| 1 | 2.1–2.2 | Train the baseline for three seeds and measure the seed 0 model's inference costs. | Complete |
+| 2 | 3.1–3.3 | Apply dynamic INT8 quantization and repeat the accuracy and cost measurements. | Complete |
+| 3 | 4.1–4.3 | Prune both hidden layers to three widths, fine-tune the models, and measure their accuracy and inference costs. | Complete |
+| 4 | 5.1–5.4 | Quantize the fine-tuned 256-unit model and compare the four configurations. | Complete |
+| 5 | 6.1–6.3 | Compare per-class accuracy for the baseline and the most compressed model and document the results in a model card. | Complete |
 
 The source modules contain the [baseline architecture and training loop](src/baseline.py), [dynamic INT8 conversion](src/quantization.py), [structured pruning](src/pruning.py), and [shared latency and per-class evaluation helpers](src/evaluation.py). The [lab instructions](docs/AIGC5500_Lab10.pdf) describe the full measurement protocol.
 
@@ -77,7 +77,7 @@ Serialized size is expected to decrease with each reduction in width because the
 
 ### Baseline Training
 
-The baseline is a `64 → 1024 → 1024 → 10` MLP with ReLU activations after both hidden layers and **1,126,410 parameters**. A fresh model was trained for each seed for 60 epochs using Adam, a learning rate of `0.003`, and a batch size of `64`. All runs used the same split of 1,438 training images and 359 test images.
+The baseline is a `64 -> 1024 -> 1024 -> 10` MLP with ReLU activations after both hidden layers and **1,126,410 parameters**. A fresh model was trained for each seed for 60 epochs using Adam, a learning rate of `0.003`, and a batch size of `64`. All runs used the same split of 1,438 training images and 359 test images.
 
 | Training seed | Test accuracy |
 | ---: | ---: |
@@ -127,11 +127,11 @@ In both timing runs, INT8 increased p50 and p95 latency at batch size 1 and redu
 
 Structured pruning reduced both hidden layers from 1,024 units to 768, 512, or 256 using incoming weight norms. Each pruned model was fine-tuned for 20 epochs using Adam, a learning rate of `0.001`, and a batch size of `64`. Copies of the full-width models received the same extra training as a control. Their test accuracies stayed at 98.61%, 98.33%, and 98.61% for seeds 0, 1, and 2.
 
-| Hidden width | Parameters | Seed 0 before → after | Seed 1 before → after | Seed 2 before → after |
+| Hidden width | Parameters | Seed 0 before -> after | Seed 1 before -> after | Seed 2 before -> after |
 | ---: | ---: | ---: | ---: | ---: |
-| 768 | 648,202 | 98.33% → 98.61% | 98.05% → 98.61% | 98.61% → 98.61% |
-| 512 | 301,066 | 97.49% → 98.61% | 97.21% → 98.61% | 96.38% → 98.61% |
-| 256 | 85,002 | 90.81% → 98.61% | 95.26% → 98.33% | 84.40% → 98.61% |
+| 768 | 648,202 | 98.33% -> 98.61% | 98.05% -> 98.61% | 98.61% -> 98.61% |
+| 512 | 301,066 | 97.49% -> 98.61% | 97.21% -> 98.61% | 96.38% -> 98.61% |
+| 256 | 85,002 | 90.81% -> 98.61% | 95.26% -> 98.33% | 84.40% -> 98.61% |
 
 The 256-unit model had the largest accuracy loss immediately after pruning, as predicted. Fine-tuning restored it to the full-width control accuracy for every seed.
 
@@ -170,3 +170,36 @@ Quantizing the pruned model reduced disk size from **336.38 KB** to **89.82 KB**
 ![Test accuracy versus p50 latency for the four model configurations](figures/accuracy_vs_latency.png)
 
 Each marker shows the mean test accuracy across three seeds and the average of the two seed 0 p50 measurements. The horizontal bars span the two timing runs, and the vertical bars span the minimum and maximum seed accuracies.
+
+### Per-Class Evaluation
+
+The table reports per-class accuracy for the full-width FP32 baseline and pruned INT8 model. Both models achieved the displayed score for each digit and seed.
+
+| Digit | Test samples | Seed 0 | Seed 1 | Seed 2 |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 27 | 100.00% | 100.00% | 100.00% |
+| 1 | 35 | 97.14% | 97.14% | 97.14% |
+| 2 | 36 | 100.00% | 100.00% | 100.00% |
+| 3 | 29 | 100.00% | 100.00% | 100.00% |
+| 4 | 30 | 100.00% | 100.00% | 100.00% |
+| 5 | 40 | 97.50% | 97.50% | 97.50% |
+| 6 | 44 | 97.73% | 97.73% | 97.73% |
+| 7 | 39 | 100.00% | 97.44% | 100.00% |
+| 8 | 38 | 97.37% | 97.37% | 97.37% |
+| 9 | 41 | 97.56% | 97.56% | 97.56% |
+
+Accuracy matched for all **30 digit and seed pairs**. Digit 1 remained the lowest-accuracy class across all three seeds, with **34 of 35 correct (97.14%)** for both models. Overall accuracy matched at each seed. The per-class results show which digit had the lowest accuracy.
+
+![Seed 0 per-class accuracy for the full-width FP32 and pruned INT8 models](figures/per_class_accuracy.png)
+
+## Conclusion
+
+Structured pruning reduced disk size and measured latency as predicted. The largest immediate accuracy loss occurred at width 256. The before-and-after evaluation showed that fine-tuning restored the 256-unit model to the full-width control accuracy for all three seeds.
+
+The preferred configuration depends on the cost that matters. Pruned FP32 had the lowest latency and extra resident memory. Pruned INT8 used about **98% less disk space** than the full-width FP32 baseline and matched its overall and per-class accuracy on the fixed split. Adding INT8 to the pruned model increased latency at both tested batch sizes, showing that a smaller serialized model can take longer to run.
+
+The benchmarks measured model loading and inference together on one CPU environment. Operator-level profiling and testing on other CPU backends would be needed to separate the causes of the latency and memory differences. Accuracy was measured on one 359-image test split, with 27 to 44 images per digit. Reading multi-digit fields from scanned forms falls outside the evaluated use case.
+
+## Model Card
+
+The [model card](MODEL_CARD.md) documents the pruned INT8 model's intended use, evaluation data, accuracy, inference costs, and limitations.
